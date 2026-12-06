@@ -1,27 +1,32 @@
 # dotnet-ai-pr-reviewer
 
-A **.NET 8 (C#)** static PR reviewer and GitHub Action powered by **Roslyn (`Microsoft.CodeAnalysis.CSharp`)** custom `DiagnosticAnalyzer` rules and compiler nullable flow analysis. It inspects C# pull request diffs (or full repositories) for high-impact defects—`async void`, `HttpClient` misuse, `IDisposable` leaks, unsafe null handling, sync-over-async deadlocks, empty `catch` blocks, dynamic SQL construction, and quadratic loop string concatenation—and emits **SARIF 2.1.0** (compatible with GitHub Code Scanning), **Markdown PR summaries**, and **JSON** reports.
+A .NET 8 command-line tool and GitHub Action that runs eight custom Roslyn analyzers, plus the compiler's nullable warnings, over the C# lines changed in a pull request and writes SARIF 2.1.0, Markdown and JSON reports.
 
-100% deterministic and offline by default—no paid API keys, no external LLM calls, and no full NuGet restore required to scan a PR diff.
+A full scan of four open-source repositories (Dapper, Polly, Serilog, eShop; 120,882 lines of C#) reported 62 findings; the per-repo table is [below](#measured-on-open-source-c-repositories).
 
----
+```bash
+dotnet run --configuration Release --project src/DotnetAiPrReviewer.Cli -- --path samples --diff samples/sample-pr.patch
+```
+
+Despite the name, there is no LLM in it. It works offline, needs no API key, and doesn't run
+`dotnet restore` on the scanned code.
 
 ## Problem
 
-Code reviews on .NET services repeatedly miss subtle runtime bugs that compile cleanly without warnings or slip past legacy warning baselines:
+Some runtime bugs in .NET services compile without warnings and are easy to miss in review:
 
-- `async void` methods that crash the host process when an exception escapes.
-- Per-request `new HttpClient()` allocations (especially inside `using` blocks) that exhaust ephemeral ports (`TIME_WAIT`).
-- Undisposed `IDisposable`/`IAsyncDisposable` handles (`FileStream`, `DbDataReader`, `CancellationTokenSource`, `JsonDocument`, `HttpRequestMessage`).
-- Unchecked `Nullable<T>.Value` dereferences, risky null-forgiving operators (`FirstOrDefault()!`, `(x as T)!`), and nullable reference type warnings (`CS8600`–`CS8625`).
-- Sync-over-async blocking (`.Result`, `.Wait()`, `.GetAwaiter().GetResult()`) causing thread-pool starvation and deadlocks.
-- Silent `catch` blocks, SQL injection via string interpolation/concatenation, and $O(n^2)$ string concatenation inside loops.
+- `async void` methods: an escaping exception crashes the process.
+- `new HttpClient()` per request (often in a `using` block), which can exhaust sockets.
+- Undisposed `IDisposable`/`IAsyncDisposable` locals (`FileStream`, `DbDataReader`, `CancellationTokenSource`, `JsonDocument`, `HttpRequestMessage`).
+- Unchecked `Nullable<T>.Value`, null-forgiving operators on values that can be null (`FirstOrDefault()!`, `(x as T)!`), and nullable reference warnings (`CS8600`–`CS8625`).
+- Sync-over-async blocking (`.Result`, `.Wait()`, `.GetAwaiter().GetResult()`), which can starve the thread pool or deadlock.
+- Empty `catch` blocks, SQL built with string interpolation or concatenation, and string `+=` inside loops ($O(n^2)$).
 
-Running a full solution build with heavy analyzer packages in CI is often slow or noisy on legacy codebases. `dotnet-ai-pr-reviewer` scopes Roslyn analysis to **only the added/modified lines in a PR diff** (or scans an entire repo on demand) and outputs standard **SARIF 2.1.0** with stable fingerprints so findings show up inline on GitHub PRs.
+Turning on extra analyzer packages for a whole legacy solution tends to produce a lot of noise.
+This tool reports only findings on lines a PR adds or changes (or scans a whole directory on
+request), and gives each finding a stable fingerprint so GitHub can show it inline on the PR.
 
----
-
-## How It Works
+## How it works
 
 ```text
   git diff / .patch / directory
@@ -44,7 +49,7 @@ Running a full solution build with heavy analyzer packages in CI is often slow o
   SARIF 2.1.0  Markdown  JSON + CLI exit code (--fail-on)
 ```
 
-### Rules Implemented
+### Rules
 
 See [`docs/RULES.md`](docs/RULES.md) for full details and false-positive guards.
 
@@ -60,29 +65,40 @@ See [`docs/RULES.md`](docs/RULES.md) for full details and false-positive guards.
 | `DPR008` | Performance | Warning | String `+=` concatenation on an outer variable inside loops |
 | `CS8600`–`CS8625` | NullSafety | Warning | Roslyn compiler nullable reference flow warnings (`CS8600`, `CS8602`, `CS8603`, `CS8604`, `CS8618`, `CS8625`) |
 
----
 
-## Measured Results on Real Open-Source C# Repositories
+## Measured on open-source C# repositories
 
-Measured locally on Linux x64 (`.NET SDK 8.0.428`, Release build) against shallow clones of four well-known open-source .NET repositories (`--no-tests`, `--nullable-mode auto`):
+Full scans (`--no-tests --nullable-mode auto`) of clones at the listed commits on Linux x64, .NET SDK 8.0.428, Release build. Re-running all four on 2026-12-06 gave identical file, LOC and finding counts; times were within 13% of the ones below.
 
-| Repository | Commit | C# Files | Project Groups | LOC Scanned | Time | Findings | Breakdown by Rule |
+| Repository | Commit | C# files | Project groups | LOC scanned | Time | Findings | By rule |
 |---|---|---:|---:|---:|---:|---:|---|
-| [`DapperLib/Dapper`](https://github.com/DapperLib/Dapper) | `b5e17f9` | 102 | 6 | 16,115 | 3,497 ms | **17** (4 err, 13 warn) | `DPR003=5, DPR005=4, DPR006=4, DPR007=4` |
-| [`App-vNext/Polly`](https://github.com/App-vNext/Polly) | `4384160` | 478 | 15 | 42,587 | 5,068 ms | **9** (0 err, 9 warn) | `DPR002=5, DPR003=2, CS8603=1, DPR004=1` |
-| [`serilog/serilog`](https://github.com/serilog/serilog) | `271a44a` | 444 | 35 | 41,335 | 4,476 ms | **13** (0 err, 13 warn) | `DPR008=6, CS8602=1, CS8603=1, CS8604=1, DPR003=1, DPR004=1, DPR005=1, DPR006=1` |
-| [`dotnet/eShop`](https://github.com/dotnet/eShop) | `f75cb1d` | 486 | 20 | 20,845 | 2,919 ms | **23** (7 err, 16 warn) | `DPR006=10, DPR001=7, DPR003=3, DPR002=2, DPR004=1` |
-| **Total** | — | **1,510** | **76** | **120,882** | **15,960 ms** | **62** | **~7,574 LOC/sec** |
+| [`DapperLib/Dapper`](https://github.com/DapperLib/Dapper) | `b5e17f9` | 102 | 6 | 16,115 | 3,497 ms | 17 (4 err, 13 warn) | `DPR003=5, DPR005=4, DPR006=4, DPR007=4` |
+| [`App-vNext/Polly`](https://github.com/App-vNext/Polly) | `4384160` | 478 | 15 | 42,587 | 5,068 ms | 9 (0 err, 9 warn) | `DPR002=5, DPR003=2, CS8603=1, DPR004=1` |
+| [`serilog/serilog`](https://github.com/serilog/serilog) | `271a44a` | 444 | 35 | 41,335 | 4,476 ms | 13 (0 err, 13 warn) | `DPR008=6, CS8602=1, CS8603=1, CS8604=1, DPR003=1, DPR004=1, DPR005=1, DPR006=1` |
+| [`dotnet/eShop`](https://github.com/dotnet/eShop) | `f75cb1d` | 486 | 20 | 20,845 | 2,919 ms | 23 (7 err, 16 warn) | `DPR006=10, DPR001=7, DPR003=3, DPR002=2, DPR004=1` |
+| Total | | 1,510 | 76 | 120,882 | 15,960 ms | 62 | |
 
-### Notes from Manual Inspection of Real Findings
-- **Dapper**: Core `Dapper/` had **0 findings**; all 17 findings were in legacy benchmark comparators (`benchmarks/Dapper.Tests.Performance/Massive`, `PetaPoco`, `LegacyTests`).
-- **Serilog**: Caught genuine string `+=` inside a character loop in `src/Serilog.Expressions/Expressions/Compilation/Text/LikeSyntaxTransformer.cs:80-111` (`DPR008`). Manual inspection also revealed `RequestLoggingMiddleware.cs:66` used the C# `catch (Exception ex) when (LogCompletion(...)) { }` exception-filter idiom, which led us to add a `catchClause.Filter is not null` guard and regression test.
-- **Polly**: Manual inspection of initial runs revealed two `DPR004` false positives (`if (maxDelay is TimeSpan maxDelayValue)` in `RetryHelper.cs` and `_correlationId ??= Guid.NewGuid()` in `Context.cs`); both patterns were added to `NullSafetyAnalyzer`'s guard detection and unit tests, reducing Polly findings from 11 to 9.
-- **eShop**: The 7 `DPR001` findings are `.NET MAUI` lifecycle overrides (`protected override async void OnStart()`, `OnAppearing()`, `OnPropertyChanged()`, etc.) in `src/ClientApp/`, which intentionally match the MAUI `void` override signature where `async Task` is not available without refactoring to a fire-and-forget safe wrapper.
+### Notes from reading the findings
 
-### Sample PR-Diff Run (Actual Output)
+- Dapper: 10 of the 17 findings are in the benchmark comparators under
+  `benchmarks/Dapper.Tests.Performance/` (Massive, PetaPoco, `LegacyTests.cs`, `Program.cs`).
+  The other 7 are 3 `DPR005` in the core library (`Dapper/Extensions.cs`, `Dapper/SqlMapper.cs`)
+  and 4 `DPR006` in `Dapper.ProviderTools/`; these were not triaged further.
+- Serilog: `DPR008` flags string `+=` inside a character loop in
+  `src/Serilog.Expressions/Expressions/Compilation/Text/LikeSyntaxTransformer.cs` (lines 80–111).
+  `RequestLoggingMiddleware.cs:66` uses the empty `catch (Exception ex) when (LogCompletion(...)) { }`
+  idiom on purpose; reading it led to the `when (...)` exemption in `DPR006` and a regression test.
+- Polly: two `DPR004` false positives found in earlier runs (`if (maxDelay is TimeSpan maxDelayValue)`
+  in `RetryHelper.cs` and `_correlationId ??= Guid.NewGuid()` in `Context.cs`) led to pattern-match
+  and `??=` guards in the null-safety analyzer, with unit tests.
+- eShop: all 7 `DPR001` findings are in the .NET MAUI client (`src/ClientApp/`). Six are
+  `async void` overrides of framework methods (`OnStart`, `OnAppearing`, `OnPropertyChanged`,
+  `OnHandlerChanged`, `ApplyQueryAttributes`, `Invoke`) whose base signature returns `void`;
+  the seventh is a static `OnCheckedChanged` property-changed callback.
 
-Reproducible command against the included [`samples/`](samples/) directory:
+### Sample PR-diff run
+
+Against the included [`samples/`](samples/) directory:
 
 ```bash
 dotnet run --configuration Release --project src/DotnetAiPrReviewer.Cli/DotnetAiPrReviewer.Cli.csproj -- \
@@ -92,7 +108,7 @@ dotnet run --configuration Release --project src/DotnetAiPrReviewer.Cli/DotnetAi
   --markdown samples/sample-report.md
 ```
 
-Actual output (note that pre-existing `LegacySwallow()` outside the PR diff is excluded):
+Output. The pre-existing empty catch in `LegacySwallow()` is outside the diff, so it is not reported:
 
 ```text
 dotnet-ai-pr-reviewer v1.0.0 (Roslyn C# Analyzer)
@@ -125,28 +141,27 @@ By Rule  : DPR004=2, DPR001=1, DPR002=1, DPR003=1, DPR005=1, DPR008=1
             > var first = items.FirstOrDefault()!;
 ```
 
-See generated artifacts in [`samples/sample-report.sarif`](samples/sample-report.sarif) and [`samples/sample-report.md`](samples/sample-report.md).
+The generated reports are in [`samples/sample-report.sarif`](samples/sample-report.sarif) and [`samples/sample-report.md`](samples/sample-report.md).
 
----
 
-## Quick Start
+## Quick start
 
 ### Prerequisites
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-### Build & Run Tests
+### Build and test
 
 ```bash
 dotnet build --configuration Release
 dotnet test --configuration Release --no-build
 ```
 
-Measured test output:
+Output:
 ```text
 Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 1 s - DotnetAiPrReviewer.Tests.dll (net8.0)
 ```
 
-### CLI Usage
+### CLI usage
 
 ```bash
 # Full scan of a repository
@@ -162,7 +177,7 @@ dotnet run --configuration Release --project src/DotnetAiPrReviewer.Cli -- \
 dotnet run --configuration Release --project src/DotnetAiPrReviewer.Cli -- --rules
 ```
 
-### Use as a GitHub Action (with GitHub Code Scanning)
+### GitHub Action with code scanning
 
 ```yaml
 name: C# PR Review
@@ -201,9 +216,8 @@ jobs:
           sarif_file: ${{ steps.review.outputs.sarif-file }}
 ```
 
----
 
-## Project Layout
+## Project layout
 
 ```text
 DotnetAiPrReviewer.sln
@@ -220,15 +234,14 @@ DotnetAiPrReviewer.sln
     └── DotnetAiPrReviewer.Tests/                   # 20 xUnit unit & end-to-end tests
 ```
 
-## Known Limitations
+## Limitations
 
-- **External NuGet type resolution**: To stay fast and work without `dotnet restore`, compilations reference .NET 8 BCL assemblies rather than restoring third-party NuGet packages. BCL types (`Task`, `HttpClient`, `Stream`, `IDisposable`, `Nullable<T>`, `string`) resolve semantically; third-party types implementing `IDisposable` rely on syntax heuristics if not declared in the scanned project.
-- **Intraprocedural control-flow**: `DPR003` (`IDisposable`) and `DPR004` (`Nullable<T>.Value`) perform syntax/semantic analysis within the enclosing method rather than full interprocedural dataflow analysis.
-- **UI framework lifecycle overrides**: Frameworks such as .NET MAUI define `protected virtual void OnAppearing()` / `OnStart()` hooks that developers sometimes override as `async void`; these currently trigger `DPR001` unless suppressed via `--disable-rule DPR001` or refactored.
+- NuGet packages are not resolved. To avoid `dotnet restore`, compilations reference .NET 8 BCL assemblies rather than restoring third-party NuGet packages. BCL types (`Task`, `HttpClient`, `Stream`, `IDisposable`, `Nullable<T>`, `string`) resolve semantically; third-party types implementing `IDisposable` rely on syntax heuristics if not declared in the scanned project.
+- Analysis is per method. `DPR003` (`IDisposable`) and `DPR004` (`Nullable<T>.Value`) perform syntax/semantic analysis within the enclosing method rather than full interprocedural dataflow analysis.
+- UI framework overrides: Frameworks such as .NET MAUI define `protected virtual void OnAppearing()` / `OnStart()` hooks that developers sometimes override as `async void`; these currently trigger `DPR001` unless suppressed via `--disable-rule DPR001` or refactored.
 
----
 
 ## Author
 
-**Rızgar Ozan** — Hacettepe University (BÖTE, 2027), Ankara  
+Rızgar Ozan, Hacettepe University (BÖTE, 2027), Ankara  
 GitHub: [@RizgarOzan](https://github.com/RizgarOzan)
