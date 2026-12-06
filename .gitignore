@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.cache
+*.log
+TestResults/
+coverage/
+*.sarif
+!samples/*.sarif
+*.nupkg
+.DS_Store

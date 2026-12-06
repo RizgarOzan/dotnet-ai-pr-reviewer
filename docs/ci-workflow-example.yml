@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  build-test-analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore & Build
+        run: dotnet build --configuration Release
+
+      - name: Run xUnit tests
+        run: dotnet test --configuration Release --no-build --verbosity normal
+
+      - name: Self-scan codebase (generate SARIF 2.1.0 & Markdown)
+        run: |
+          dotnet run --configuration Release --no-build \
+            --project src/DotnetAiPrReviewer.Cli/DotnetAiPrReviewer.Cli.csproj -- \
+            --path src \
+            --sarif self-scan.sarif \
+            --markdown self-scan.md \
+            --fail-on error
+
+      - name: Upload SARIF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarif-report
+          path: |
+            self-scan.sarif
+            self-scan.md

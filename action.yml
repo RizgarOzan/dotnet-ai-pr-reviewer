@@ -1,0 +1,85 @@
+name: "dotnet-ai-pr-reviewer"
+description: "Roslyn-powered C# PR static analyzer that detects async void, IDisposable leaks, HttpClient misuse, null hazards, sync-over-async, and SQL injection, emitting SARIF 2.1.0 and Markdown summaries."
+author: "Rızgar Ozan"
+
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  path:
+    description: "Repository directory or C# file to analyze"
+    required: false
+    default: "."
+  git-base:
+    description: "Base git ref for PR diff scoping (leave empty for full scan)"
+    required: false
+    default: ""
+  git-head:
+    description: "Head git ref for PR diff scoping"
+    required: false
+    default: "HEAD"
+  nullable-mode:
+    description: "Roslyn compiler nullable diagnostics mode: auto, enable, or off"
+    required: false
+    default: "auto"
+  no-tests:
+    description: "Skip common test directories (*Tests, test, tests)"
+    required: false
+    default: "false"
+  fail-on:
+    description: "Exit non-zero if findings meet severity: error, warning, note, none"
+    required: false
+    default: "error"
+  sarif-file:
+    description: "Output path for SARIF 2.1.0 report"
+    required: false
+    default: "pr-review.sarif"
+  markdown-file:
+    description: "Output path for Markdown review report"
+    required: false
+    default: "pr-review.md"
+
+outputs:
+  sarif-file:
+    description: "Path to the generated SARIF 2.1.0 file"
+    value: ${{ inputs.sarif-file }}
+  markdown-file:
+    description: "Path to the generated Markdown report"
+    value: ${{ inputs.markdown-file }}
+  findings-count:
+    description: "Total findings detected"
+    value: ${{ steps.review.outputs.findings-count }}
+  errors-count:
+    description: "Total error findings detected"
+    value: ${{ steps.review.outputs.errors-count }}
+  warnings-count:
+    description: "Total warning findings detected"
+    value: ${{ steps.review.outputs.warnings-count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup .NET 8 SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: "8.0.x"
+
+    - name: Run Roslyn PR Reviewer
+      id: review
+      shell: bash
+      run: |
+        ARGS=(
+          "--path" "${{ inputs.path }}"
+          "--nullable-mode" "${{ inputs.nullable-mode }}"
+          "--fail-on" "${{ inputs.fail-on }}"
+          "--sarif" "${{ inputs.sarif-file }}"
+          "--markdown" "${{ inputs.markdown-file }}"
+        )
+        if [ -n "${{ inputs.git-base }}" ]; then
+          ARGS+=("--git-base" "${{ inputs.git-base }}" "--git-head" "${{ inputs.git-head }}")
+        fi
+        if [ "${{ inputs.no-tests }}" = "true" ]; then
+          ARGS+=("--no-tests")
+        fi
+        dotnet run --configuration Release --project "${{ github.action_path }}/src/DotnetAiPrReviewer.Cli/DotnetAiPrReviewer.Cli.csproj" -- "${ARGS[@]}"

@@ -1,0 +1,455 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "dotnet-ai-pr-reviewer",
+          "semanticVersion": "1.0.0",
+          "informationUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer",
+          "rules": [
+            {
+              "id": "DPR001",
+              "name": "Avoidasyncvoidmethods",
+              "shortDescription": {
+                "text": "Avoid async void methods"
+              },
+              "fullDescription": {
+                "text": "Async void methods cannot be awaited and crash the process on unhandled exceptions."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr001",
+              "help": {
+                "text": "Change the return type from \u0027async void\u0027 to \u0027async Task\u0027 (unless implementing a UI event handler signature).",
+                "markdown": "**DPR001: Avoid async void methods**\n\nAsync void methods cannot be awaited and crash the process on unhandled exceptions.\n\n**Recommended fix:** Change the return type from \u0027async void\u0027 to \u0027async Task\u0027 (unless implementing a UI event handler signature)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "Reliability",
+                "tags": [
+                  "async",
+                  "reliability",
+                  "correctness"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DPR002",
+              "name": "AvoiddirectHttpClientinstantiation",
+              "shortDescription": {
+                "text": "Avoid direct HttpClient instantiation"
+              },
+              "fullDescription": {
+                "text": "Direct \u0027new HttpClient()\u0027 instantiation can exhaust sockets or hold stale DNS entries."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr002",
+              "help": {
+                "text": "Inject IHttpClientFactory (via AddHttpClient) or reuse a static HttpClient configured with SocketsHttpHandler.PooledConnectionLifetime.",
+                "markdown": "**DPR002: Avoid direct HttpClient instantiation**\n\nDirect \u0027new HttpClient()\u0027 instantiation can exhaust sockets or hold stale DNS entries.\n\n**Recommended fix:** Inject IHttpClientFactory (via AddHttpClient) or reuse a static HttpClient configured with SocketsHttpHandler.PooledConnectionLifetime."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Reliability",
+                "tags": [
+                  "networking",
+                  "httpclient",
+                  "performance",
+                  "reliability"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DPR003",
+              "name": "DisposeIDisposablelocalresource",
+              "shortDescription": {
+                "text": "Dispose IDisposable local resource"
+              },
+              "fullDescription": {
+                "text": "IDisposable / IAsyncDisposable locals should be deterministically disposed."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr003",
+              "help": {
+                "text": "Declare the variable with \u0027using var\u0027 (or \u0027await using var\u0027 for IAsyncDisposable), wrap it in a \u0027using\u0027 block, or transfer ownership explicitly.",
+                "markdown": "**DPR003: Dispose IDisposable local resource**\n\nIDisposable / IAsyncDisposable locals should be deterministically disposed.\n\n**Recommended fix:** Declare the variable with \u0027using var\u0027 (or \u0027await using var\u0027 for IAsyncDisposable), wrap it in a \u0027using\u0027 block, or transfer ownership explicitly."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "ResourceManagement",
+                "tags": [
+                  "idisposable",
+                  "memory",
+                  "resources"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DPR004",
+              "name": "Unsafenullhandling",
+              "shortDescription": {
+                "text": "Unsafe null handling"
+              },
+              "fullDescription": {
+                "text": "Unchecked Nullable\u003CT\u003E.Value access or null-forgiving \u0027!\u0027 on fallible calls can throw at runtime."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr004",
+              "help": {
+                "text": "Check \u0027HasValue\u0027 / \u0027is not null\u0027, use pattern matching (\u0027if (x is { } value)\u0027), or handle the null branch explicitly instead of suppressing with \u0027!\u0027.",
+                "markdown": "**DPR004: Unsafe null handling**\n\nUnchecked Nullable\u003CT\u003E.Value access or null-forgiving \u0027!\u0027 on fallible calls can throw at runtime.\n\n**Recommended fix:** Check \u0027HasValue\u0027 / \u0027is not null\u0027, use pattern matching (\u0027if (x is { } value)\u0027), or handle the null branch explicitly instead of suppressing with \u0027!\u0027."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "NullSafety",
+                "tags": [
+                  "nullability",
+                  "correctness"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DPR005",
+              "name": "Avoidblockingonasynctasks",
+              "shortDescription": {
+                "text": "Avoid blocking on async tasks"
+              },
+              "fullDescription": {
+                "text": "Sync-over-async calls (.Result, .Wait(), .GetAwaiter().GetResult()) risk deadlocks and thread-pool starvation."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr005",
+              "help": {
+                "text": "Make the enclosing method async and \u0027await\u0027 the task instead of blocking synchronously.",
+                "markdown": "**DPR005: Avoid blocking on async tasks**\n\nSync-over-async calls (.Result, .Wait(), .GetAwaiter().GetResult()) risk deadlocks and thread-pool starvation.\n\n**Recommended fix:** Make the enclosing method async and \u0027await\u0027 the task instead of blocking synchronously."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Reliability",
+                "tags": [
+                  "async",
+                  "deadlock",
+                  "performance"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DPR006",
+              "name": "Avoidemptycatchblocks",
+              "shortDescription": {
+                "text": "Avoid empty catch blocks"
+              },
+              "fullDescription": {
+                "text": "Empty catch blocks silently swallow exceptions."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr006",
+              "help": {
+                "text": "Log the exception, catch only the expected exception type with recovery logic, rethrow with \u0027throw;\u0027, or add an explanatory comment if ignoring is deliberate.",
+                "markdown": "**DPR006: Avoid empty catch blocks**\n\nEmpty catch blocks silently swallow exceptions.\n\n**Recommended fix:** Log the exception, catch only the expected exception type with recovery logic, rethrow with \u0027throw;\u0027, or add an explanatory comment if ignoring is deliberate."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Reliability",
+                "tags": [
+                  "exceptions",
+                  "maintainability"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DPR007",
+              "name": "PotentialSQLinjectionviadynamicstringconstruction",
+              "shortDescription": {
+                "text": "Potential SQL injection via dynamic string construction"
+              },
+              "fullDescription": {
+                "text": "Interpolated or concatenated SQL strings can expose the application to SQL injection."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr007",
+              "help": {
+                "text": "Use parameterized queries (DbParameter / SqlParameter, Dapper anonymous parameters, or EF Core FromSqlInterpolated).",
+                "markdown": "**DPR007: Potential SQL injection via dynamic string construction**\n\nInterpolated or concatenated SQL strings can expose the application to SQL injection.\n\n**Recommended fix:** Use parameterized queries (DbParameter / SqlParameter, Dapper anonymous parameters, or EF Core FromSqlInterpolated)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "Security",
+                "tags": [
+                  "security",
+                  "sql-injection",
+                  "owasp"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DPR008",
+              "name": "Avoidstringconcatenationinsideloops",
+              "shortDescription": {
+                "text": "Avoid string concatenation inside loops"
+              },
+              "fullDescription": {
+                "text": "Repeated \u0027\u002B=\u0027 on a string inside a loop allocates O(n^2) memory."
+              },
+              "helpUri": "https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/blob/main/docs/RULES.md#dpr008",
+              "help": {
+                "text": "Accumulate fragments in a System.Text.StringBuilder and call ToString() once after the loop, or use string.Join / string.Create.",
+                "markdown": "**DPR008: Avoid string concatenation inside loops**\n\nRepeated \u0027\u002B=\u0027 on a string inside a loop allocates O(n^2) memory.\n\n**Recommended fix:** Accumulate fragments in a System.Text.StringBuilder and call ToString() once after the loop, or use string.Join / string.Create."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Performance",
+                "tags": [
+                  "performance",
+                  "allocations"
+                ],
+                "precision": "high"
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "properties": {
+            "filesDiscovered": 1,
+            "filesAnalyzed": 1,
+            "totalLinesScanned": 44,
+            "elapsedMilliseconds": 997,
+            "diffMode": true
+          }
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "DPR001",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "Method \u0027ProcessOrder\u0027 is declared \u0027async void\u0027. Unhandled exceptions will crash the process and callers cannot await completion. Suggested fix: Change the return type from \u0027async void\u0027 to \u0027async Task\u0027 (unless implementing a UI event handler signature)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "OrderProcessor.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 24,
+                  "startColumn": 23,
+                  "endLine": 24,
+                  "endColumn": 35,
+                  "snippet": {
+                    "text": "public async void ProcessOrder(string userId, int? discountCode, string[] items)"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "d26cfae713850b29"
+          }
+        },
+        {
+          "ruleId": "DPR002",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "Direct \u0027new HttpClient()\u0027 instantiation (inside a \u0027using\u0027 block/declaration) risks socket exhaustion and stale DNS entries. Use IHttpClientFactory or a shared HttpClient with PooledConnectionLifetime. Suggested fix: Inject IHttpClientFactory (via AddHttpClient) or reuse a static HttpClient configured with SocketsHttpHandler.PooledConnectionLifetime."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "OrderProcessor.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 26,
+                  "startColumn": 26,
+                  "endLine": 26,
+                  "endColumn": 42,
+                  "snippet": {
+                    "text": "using var http = new HttpClient();"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "9f5eddc06678e1d1"
+          }
+        },
+        {
+          "ruleId": "DPR005",
+          "ruleIndex": 4,
+          "level": "warning",
+          "message": {
+            "text": "Blocking call \u0027.Result\u0027 on an asynchronous task risks deadlocks and thread-pool starvation. Use \u0027await\u0027 instead. Suggested fix: Make the enclosing method async and \u0027await\u0027 the task instead of blocking synchronously."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "OrderProcessor.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27,
+                  "startColumn": 87,
+                  "endLine": 27,
+                  "endColumn": 93,
+                  "snippet": {
+                    "text": "var response = http.GetStringAsync($\u0022https://api.example.com/users/{userId}\u0022).Result;"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "1002fad2ea284a13"
+          }
+        },
+        {
+          "ruleId": "DPR003",
+          "ruleIndex": 2,
+          "level": "warning",
+          "message": {
+            "text": "Local \u0027stream\u0027 of disposable type \u0027FileStream\u0027 is not disposed on this path. Use a \u0027using\u0027 declaration/statement or call Dispose(). Suggested fix: Declare the variable with \u0027using var\u0027 (or \u0027await using var\u0027 for IAsyncDisposable), wrap it in a \u0027using\u0027 block, or transfer ownership explicitly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "OrderProcessor.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 29,
+                  "startColumn": 13,
+                  "endLine": 29,
+                  "endColumn": 19,
+                  "snippet": {
+                    "text": "var stream = new FileStream(\u0022audit.log\u0022, FileMode.Append);"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "5368e9cddf9da450"
+          }
+        },
+        {
+          "ruleId": "DPR004",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "Unchecked access to \u0027discountCode.Value\u0027 on Nullable\u003Cint\u003E. Check \u0027.HasValue\u0027 or use pattern matching before accessing \u0027.Value\u0027. Suggested fix: Check \u0027HasValue\u0027 / \u0027is not null\u0027, use pattern matching (\u0027if (x is { } value)\u0027), or handle the null branch explicitly instead of suppressing with \u0027!\u0027."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "OrderProcessor.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32,
+                  "startColumn": 24,
+                  "endLine": 32,
+                  "endColumn": 42,
+                  "snippet": {
+                    "text": "var discount = discountCode.Value;"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "be64a1cde4981b87"
+          }
+        },
+        {
+          "ruleId": "DPR008",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "String variable \u0027summary\u0027 is concatenated inside a loop, causing O(n^2) allocations. Use StringBuilder or string.Join instead. Suggested fix: Accumulate fragments in a System.Text.StringBuilder and call ToString() once after the loop, or use string.Join / string.Create."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "OrderProcessor.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 36,
+                  "startColumn": 13,
+                  "endLine": 36,
+                  "endColumn": 34,
+                  "snippet": {
+                    "text": "summary \u002B= item \u002B \u0022,\u0022;"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "abc28c94d79ff8af"
+          }
+        },
+        {
+          "ruleId": "DPR004",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "Null-forgiving operator \u0027!\u0027 suppresses nullability on \u0027FirstOrDefault(...)\u0027 which returns null when absent. Handle null or use the non-default overload. Suggested fix: Check \u0027HasValue\u0027 / \u0027is not null\u0027, use pattern matching (\u0027if (x is { } value)\u0027), or handle the null branch explicitly instead of suppressing with \u0027!\u0027."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "OrderProcessor.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 39,
+                  "startColumn": 21,
+                  "endLine": 39,
+                  "endColumn": 44,
+                  "snippet": {
+                    "text": "var first = items.FirstOrDefault()!;"
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "941dd336955cecbe"
+          }
+        }
+      ]
+    }
+  ]
+}

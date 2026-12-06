@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12.0</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Authors>Rızgar Ozan</Authors>
+    <RepositoryUrl>https://github.com/RizgarOzan/dotnet-ai-pr-reviewer</RepositoryUrl>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+</Project>

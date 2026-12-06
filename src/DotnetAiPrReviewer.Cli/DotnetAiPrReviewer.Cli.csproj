@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>dotnet-pr-review</AssemblyName>
+    <RootNamespace>DotnetAiPrReviewer.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DotnetAiPrReviewer.Core\DotnetAiPrReviewer.Core.csproj" />
+    <ProjectReference Include="..\DotnetAiPrReviewer.Analyzers\DotnetAiPrReviewer.Analyzers.csproj" />
+  </ItemGroup>
+
+</Project>
