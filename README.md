@@ -1,5 +1,7 @@
 # dotnet-ai-pr-reviewer
 
+[![CI](https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/actions/workflows/ci.yml/badge.svg)](https://github.com/RizgarOzan/dotnet-ai-pr-reviewer/actions/workflows/ci.yml)
+
 A .NET 8 command-line tool and GitHub Action that runs eight custom Roslyn analyzers, plus the compiler's nullable warnings, over the C# lines changed in a pull request and writes SARIF 2.1.0, Markdown and JSON reports.
 
 A full scan of four open-source repositories (Dapper, Polly, Serilog, eShop; 120,882 lines of C#) reported 62 findings; the per-repo table is [below](#measured-on-open-source-c-repositories).
@@ -112,7 +114,7 @@ Output. The pre-existing empty catch in `LegacySwallow()` is outside the diff, s
 
 ```text
 dotnet-ai-pr-reviewer v1.0.0 (Roslyn C# Analyzer)
-Target   : /workspace/projeler/dotnet-ai-pr-reviewer/samples
+Target   : ./samples
 Mode     : PR diff (1 files, 21 changed lines)
 Scanned  : 1 / 1 C# files (1 project group(s), 44 LOC) in 997 ms
 Findings : 7 total (1 errors, 6 warnings, 0 notes)
